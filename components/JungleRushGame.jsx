@@ -1,232 +1,274 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { JungleRushEngine } from '../lib/engine';
-import { jungleAudio } from '../lib/audio';
+import { useEffect } from 'react';
+import { JungleGameController } from '../lib/gameController';
 
 export default function JungleRushGame() {
-  const stageRef = useRef(null);
-  const canvasRef = useRef(null);
-  const engineRef = useRef(null);
-  const touchRef = useRef({ x: 0, y: 0, active: false, triggered: false });
-
-  const [gameState, setGameState] = useState('ready');
-  const [muted, setMuted] = useState(false);
-  const [hud, setHud] = useState({
-    score: 0,
-    relics: 0,
-    best: 0,
-    shield: false,
-    magnet: 0,
-  });
-
   useEffect(() => {
-    setMuted(jungleAudio.muted);
-
-    const canvas = canvasRef.current;
-    const stage = stageRef.current;
-    if (!canvas || !stage) return;
-
-    const engine = new JungleRushEngine(canvas, {
-      onHud: (data) => setHud(data),
-      onState: (st) => setGameState(st),
-    });
-    engineRef.current = engine;
-
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        const { width, height } = entry.contentRect;
-        engine.resize(width, height);
-      }
-    });
-    ro.observe(stage);
-
-    const onKeyDown = (e) => {
-      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
-        e.preventDefault();
-      }
-      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
-        engine.moveLeft();
-      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
-        engine.moveRight();
-      } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
-        if (engine.state === 'ready' || engine.state === 'gameover') {
-          engine.start();
-        } else {
-          engine.jump();
-        }
-      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
-        engine.slide();
-      } else if (e.code === 'KeyP' || e.code === 'Escape') {
-        engine.togglePause();
-      }
-    };
-
-    const onVisibility = () => {
-      if (document.hidden) engine.pauseIfPlaying();
-    };
-
-    window.addEventListener('keydown', onKeyDown, { passive: false });
-    document.addEventListener('visibilitychange', onVisibility);
-
+    const controller = new JungleGameController();
+    controller.init();
     return () => {
-      ro.disconnect();
-      window.removeEventListener('keydown', onKeyDown);
-      document.removeEventListener('visibilitychange', onVisibility);
-      engine.destroy();
+      controller.destroy();
     };
   }, []);
 
-  // Zero-delay 4-way swipe handler (triggers mid-swipe without waiting for finger lift)
-  const handleTouchStart = (e) => {
-    if (gameState !== 'playing') return;
-    const t = e.touches[0];
-    touchRef.current = { x: t.clientX, y: t.clientY, active: true, triggered: false };
-  };
-
-  const handleTouchMove = (e) => {
-    const tr = touchRef.current;
-    if (gameState !== 'playing' || !tr.active || tr.triggered) return;
-    const t = e.touches[0];
-    const dx = t.clientX - tr.x;
-    const dy = t.clientY - tr.y;
-    const threshold = 26;
-
-    if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
-      tr.triggered = true;
-      if (Math.abs(dx) > Math.abs(dy)) {
-        if (dx > 0) engineRef.current?.moveRight();
-        else engineRef.current?.moveLeft();
-      } else {
-        if (dy < 0) engineRef.current?.jump();
-        else engineRef.current?.slide();
-      }
-    }
-  };
-
-  const handleTouchEnd = () => {
-    touchRef.current.active = false;
-  };
-
-  const handleMute = () => {
-    setMuted(jungleAudio.toggleMute());
-  };
-
   return (
-    <main className="jr-stage" ref={stageRef}>
-      <canvas
-        ref={canvasRef}
-        className="jr-canvas"
-        onTouchStart={handleTouchStart}
-        onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-      />
+    <main id="gameShell" aria-label="Jungle Rush 3D game">
+      <div id="world" aria-label="3D jungle running scene" />
+      <div className="world-vignette" />
 
-      {/* Minimal Floating HUD */}
-      <div className="jr-hud">
-        <div className="jr-stats">
-          <div className="jr-pill">
-            <span className="jr-pill-label">Score</span>
-            <span className="jr-pill-val">{hud.score}</span>
+      {/* Loading Screen */}
+      <div id="loadingScreen" className="loading-screen">
+        <div className="loading-mark">JR</div>
+        <div className="loading-title">JUNGLE RUSH 3D</div>
+        <div className="loading-subtitle">G A M E R K I E</div>
+        <div className="loading-track">
+          <span />
+        </div>
+        <p id="loadingStatus">Awakening the ancient temple…</p>
+      </div>
+
+      {/* Top Navigation & Wallet Bar */}
+      <header className="topbar" id="topbar">
+        <button type="button" className="brand-lockup" data-action="home" aria-label="GamerKie home">
+          <span className="brand-symbol">G</span>
+          <span className="brand-copy">
+            <b>GAMERKIE</b>
+            <small>ARCADE ADVENTURES</small>
+          </span>
+        </button>
+
+        <div className="wallet">
+          <div className="wallet-pill">
+            <span>🪙</span>
+            <b id="walletCoins">0</b>
           </div>
-          <div className="jr-pill">
-            <span className="jr-pill-label">Relics</span>
-            <span className="jr-pill-val jr-pill-relic">{hud.relics}</span>
+          <div className="wallet-pill">
+            <span>💎</span>
+            <b id="walletGems">0</b>
           </div>
-          <div className="jr-pill">
-            <span className="jr-pill-label">Best</span>
-            <span className="jr-pill-val">{hud.best}</span>
+          <div className="wallet-pill token-pill">
+            <span>🏵️</span>
+            <b id="walletTokens">0</b>
           </div>
         </div>
 
-        <div className="jr-controls-bar">
-          <button
-            type="button"
-            className="jr-icon-btn"
-            onClick={handleMute}
-            aria-label={muted ? 'Unmute Sound' : 'Mute Sound'}
-            title={muted ? 'Unmute' : 'Mute'}
-          >
-            {muted ? '🔇' : '🔊'}
+        <div className="top-actions">
+          <button type="button" className="icon-btn" id="fullscreenBtn" title="Fullscreen" aria-label="Fullscreen">
+            ⛶
           </button>
-          {(gameState === 'playing' || gameState === 'paused') && (
-            <button
-              type="button"
-              className="jr-icon-btn"
-              onClick={() => engineRef.current?.togglePause()}
-              aria-label={gameState === 'paused' ? 'Resume' : 'Pause'}
-              title={gameState === 'paused' ? 'Resume' : 'Pause'}
-            >
-              {gameState === 'paused' ? '▶' : '❚❚'}
-            </button>
-          )}
+          <button type="button" className="icon-btn" data-action="settings" title="Settings" aria-label="Settings">
+            ⚙
+          </button>
         </div>
-      </div>
+      </header>
 
-      {/* Active Power-ups */}
-      <div className="jr-buffs">
-        {hud.shield && <span className="jr-buff shield">Shield Active</span>}
-        {hud.magnet > 0 && <span className="jr-buff magnet">Magnet {hud.magnet}s</span>}
-      </div>
+      {/* Active Gameplay HUD */}
+      <section className="game-hud hidden" id="gameHud" aria-live="polite">
+        <div className="hud-left">
+          <button type="button" className="hud-pause" id="pauseBtn" aria-label="Pause game">
+            Ⅱ
+          </button>
+          <div className="hud-stat">
+            <small>SCORE</small>
+            <b id="hudScore">0</b>
+          </div>
+          <div className="hud-stat">
+            <small>DISTANCE</small>
+            <b>
+              <span id="hudDistance">0</span>
+              <em>m</em>
+            </b>
+          </div>
+        </div>
 
-      {/* Start / Pause / Game Over Overlay */}
-      {gameState !== 'playing' && (
-        <div className="jr-overlay">
-          <div className="jr-card">
-            <span className="jr-badge">GamerKie Presents</span>
-            <h1 className="jr-title">
-              {gameState === 'ready' && 'Jungle Rush 3D'}
-              {gameState === 'paused' && 'Game Paused'}
-              {gameState === 'gameover' && 'Run Over'}
-            </h1>
-            <p className="jr-subtitle">
-              {gameState === 'ready' &&
-                'Run. Escape. Survive! Switch lanes across ancient temple paths, leap over logs & boulders, and slide beneath stone traps.'}
-              {gameState === 'paused' &&
-                'Take a quick breather and jump right back into the temple sprint.'}
-              {gameState === 'gameover' &&
-                'Great 3D sprint! Beat your best score on the next run.'}
-            </p>
+        <div className="hud-center">
+          <div className="hud-currency">
+            <span>🪙</span>
+            <b id="runCoins">0</b>
+          </div>
+          <div className="hud-currency gem">
+            <span>💎</span>
+            <b id="runGems">0</b>
+          </div>
+        </div>
 
-            {gameState !== 'ready' && (
-              <div className="jr-score-grid">
-                <div className="jr-score-box">
-                  <span>Score</span>
-                  <strong>{hud.score}</strong>
-                </div>
-                <div className="jr-score-box">
-                  <span>Relics</span>
-                  <strong>{hud.relics}</strong>
-                </div>
-                <div className="jr-score-box">
-                  <span>Best</span>
-                  <strong>{hud.best}</strong>
-                </div>
-              </div>
-            )}
-
-            <button
-              type="button"
-              className="jr-btn-primary"
-              onClick={() =>
-                gameState === 'paused'
-                  ? engineRef.current?.togglePause()
-                  : engineRef.current?.start()
-              }
-            >
-              {gameState === 'ready' && 'Start Running'}
-              {gameState === 'paused' && 'Resume Game'}
-              {gameState === 'gameover' && 'Play Again'}
-            </button>
-
-            <div className="jr-hint-row">
-              <span><b>A / D / Swipe ◀▶</b> Switch Lanes</span>
-              <span><b>W / Swipe ▲</b> Jump</span>
-              <span><b>S / Swipe ▼</b> Slide</span>
+        <div className="hud-right">
+          <div className="active-powers" id="activePowers" />
+          <div className="special-wrap">
+            <div className="special-label">
+              RELIC DASH <span id="specialPercent">0%</span>
+            </div>
+            <div className="special-meter">
+              <i id="specialMeter" />
             </div>
           </div>
+          <button type="button" className="hud-settings" data-action="settings" aria-label="Quick settings">
+            ⚙
+          </button>
         </div>
-      )}
+
+        {/* Dynamic Subah/Din/Shaam/Raat + Road Type + Mode Strip */}
+        <div className="hud-env-strip">
+          <span className="env-badge time" id="timeBadge">
+            DIN • DAYLIGHT
+          </span>
+          <span className="env-badge road" id="roadBadge">
+            CLEAN FOREST ROAD
+          </span>
+          <div className="mode-objective" id="modeObjective">
+            CLASSIC ENDLESS
+          </div>
+        </div>
+
+        <div className="monster-warning" id="monsterWarning">
+          THE GIANT BEAR IS CLOSING IN!
+        </div>
+      </section>
+
+      {/* Mobile Touch Buttons */}
+      <section className="mobile-controls hidden" id="mobileControls" aria-label="Touch controls">
+        <div className="control-cluster left-cluster">
+          <button type="button" data-control="left" aria-label="Move left">
+            ‹
+          </button>
+          <button type="button" data-control="right" aria-label="Move right">
+            ›
+          </button>
+        </div>
+        <div className="control-cluster right-cluster">
+          <button type="button" data-control="slide" aria-label="Slide">
+            ⌄
+          </button>
+          <button type="button" data-control="jump" aria-label="Jump">
+            ⌃
+          </button>
+          <button type="button" data-control="special" aria-label="Relic dash">
+            ✦
+          </button>
+        </div>
+      </section>
+
+      {/* Home Screen */}
+      <section className="home-screen screen-layer" id="homeScreen">
+        <div className="home-content">
+          <div className="eyebrow">
+            <span className="eyebrow-line" /> AN ANCIENT WORLD AWAITS <span className="eyebrow-line" />
+          </div>
+          <div className="hero-title-wrap">
+            <div className="hero-kicker">GAMERKIE ORIGINAL • 3D GLB</div>
+            <h1>
+              JUNGLE <span>RUSH</span>
+            </h1>
+            <div className="hero-tagline">RUN. ESCAPE. SURVIVE!</div>
+          </div>
+          <p className="hero-description">
+            Outrun the giant bear across changing roads, day-to-night skies, and charging wild animals.
+          </p>
+
+          <div className="home-play-row">
+            <button type="button" className="primary-btn play-btn" data-action="play">
+              <span className="play-triangle">▶</span> START RUN
+            </button>
+            <button type="button" className="secondary-btn" data-action="modes">
+              GAME MODES <span>⌄</span>
+            </button>
+          </div>
+
+          <div className="home-grid">
+            <button type="button" className="menu-tile" data-action="characters">
+              <span className="tile-icon">🧑🏽‍🚀</span>
+              <span>
+                <b>CHARACTERS</b>
+                <small>Choose your 3D hero</small>
+              </span>
+              <i>›</i>
+            </button>
+            <button type="button" className="menu-tile" data-action="shop">
+              <span className="tile-icon">🛍️</span>
+              <span>
+                <b>JUNGLE SHOP</b>
+                <small>3D Gear &amp; power-ups</small>
+              </span>
+              <i>›</i>
+            </button>
+            <button type="button" className="menu-tile" data-action="upgrades">
+              <span className="tile-icon">⚒️</span>
+              <span>
+                <b>UPGRADES</b>
+                <small>Become unstoppable</small>
+              </span>
+              <i>›</i>
+            </button>
+            <button type="button" className="menu-tile" data-action="missions">
+              <span className="tile-icon">📜</span>
+              <span>
+                <b>MISSIONS</b>
+                <small>Daily &amp; weekly goals</small>
+              </span>
+              <i>›</i>
+            </button>
+            <button type="button" className="menu-tile" data-action="achievements">
+              <span className="tile-icon">🏆</span>
+              <span>
+                <b>ACHIEVEMENTS</b>
+                <small>Claim your legend</small>
+              </span>
+              <i>›</i>
+            </button>
+            <button type="button" className="menu-tile" data-action="rewards">
+              <span className="tile-icon">🎁</span>
+              <span>
+                <b>DAILY REWARDS</b>
+                <small>7-day treasure trail</small>
+              </span>
+              <i>›</i>
+            </button>
+          </div>
+
+          <div className="home-footer">
+            <span>
+              BEST DISTANCE <b id="homeBestDistance">0 m</b>
+            </span>
+            <span>
+              BEST SCORE <b id="homeBestScore">0</b>
+            </span>
+            <span>
+              TOTAL DISTANCE <b id="homeTotalDistance">0 m</b>
+            </span>
+            <span>
+              RUNS <b id="homeTotalRuns">0</b>
+            </span>
+            <button type="button" data-action="howto">
+              HOW TO PLAY ↗
+            </button>
+          </div>
+        </div>
+        <div className="hero-side-note">
+          <span>01</span>
+          <i />
+          <span>THE LOST TEMPLE</span>
+        </div>
+      </section>
+
+      {/* Modal Layer */}
+      <section className="modal-layer hidden" id="modalLayer" aria-modal="true" role="dialog" aria-label="Game Menu">
+        <div className="modal-backdrop" data-action="close-modal" />
+        <article className="modal-panel">
+          <div className="modal-topline">
+            <span className="modal-kicker">GAMERKIE • JUNGLE RUSH 3D</span>
+            <button type="button" className="modal-close" data-action="close-modal" aria-label="Close">
+              ×
+            </button>
+          </div>
+          <div id="modalContent" />
+        </article>
+      </section>
+
+      <div className="toast" id="toast" role="status" aria-live="polite" />
+      <div className="orientation-hint" id="orientationHint">
+        For the best jungle view, rotate your device to landscape.
+      </div>
     </main>
   );
 }
