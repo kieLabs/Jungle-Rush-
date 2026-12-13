@@ -1,0 +1,325 @@
+:root {
+  --gk-bg: #070810;
+  --gk-panel: #101528;
+  --gk-panel-soft: rgba(16, 21, 40, 0.86);
+  --gk-emerald: #10b981;
+  --gk-emerald-dark: #051310;
+  --gk-gold: #f5b916;
+  --gk-gold-soft: #ffe875;
+  --gk-text: #f3f6ff;
+  --gk-muted: #9aa7c7;
+  --gk-danger: #ff3b5c;
+  --gk-border: rgba(245, 185, 22, 0.28);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--gk-bg);
+  color: var(--gk-text);
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+.jr-stage {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--gk-bg);
+}
+
+.jr-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Minimal Floating HUD (XML Theme Top Bar ke saath zero clash) */
+.jr-hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.jr-stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jr-pill {
+  background: var(--gk-panel-soft);
+  border: 1px solid var(--gk-border);
+  border-radius: 999px;
+  padding: 6px 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  backdrop-filter: blur(6px);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+}
+
+.jr-pill-label {
+  color: var(--gk-muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.jr-pill-val {
+  color: var(--gk-gold-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.jr-pill-relic {
+  color: #34d399;
+}
+
+.jr-controls-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: auto;
+}
+
+.jr-icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--gk-border);
+  background: var(--gk-panel-soft);
+  color: var(--gk-gold-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.jr-icon-btn:hover,
+.jr-icon-btn:active {
+  background: var(--gk-emerald);
+  color: var(--gk-emerald-dark);
+  border-color: var(--gk-emerald);
+  transform: scale(1.06);
+}
+
+/* Active Power-Up Chips */
+.jr-buffs {
+  position: absolute;
+  top: 60px;
+  left: 12px;
+  display: flex;
+  gap: 8px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.jr-buff {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+.jr-buff.shield {
+  background: rgba(16, 185, 129, 0.22);
+  border: 1px solid #10b981;
+  color: #6ee7b7;
+}
+
+.jr-buff.magnet {
+  background: rgba(245, 185, 22, 0.2);
+  border: 1px solid #f5b916;
+  color: #ffe875;
+}
+
+/* Center Overlay Modal (Start / Pause / Game Over) */
+.jr-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: radial-gradient(circle at center, rgba(7, 8, 16, 0.48), rgba(7, 8, 16, 0.86));
+  z-index: 20;
+}
+
+.jr-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--gk-panel);
+  border: 1px solid var(--gk-border);
+  border-radius: 20px;
+  padding: 24px 22px;
+  text-align: center;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.55);
+}
+
+.jr-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  color: var(--gk-emerald-dark);
+  background: var(--gk-emerald);
+  padding: 4px 11px;
+  border-radius: 999px;
+  margin-bottom: 10px;
+}
+
+.jr-title {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  color: var(--gk-gold-soft);
+  margin-bottom: 6px;
+}
+
+.jr-subtitle {
+  font-size: 13px;
+  color: var(--gk-muted);
+  line-height: 1.5;
+  margin-bottom: 18px;
+}
+
+.jr-score-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.jr-score-box {
+  background: rgba(7, 8, 16, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 10px 6px;
+}
+
+.jr-score-box span {
+  display: block;
+  font-size: 10px;
+  text-transform: uppercase;
+  color: var(--gk-muted);
+  margin-bottom: 4px;
+}
+
+.jr-score-box strong {
+  font-size: 18px;
+  color: var(--gk-gold-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.jr-btn-primary {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  padding: 13px 18px;
+  background: var(--gk-emerald);
+  color: var(--gk-emerald-dark);
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+}
+
+.jr-btn-primary:hover,
+.jr-btn-primary:active {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+}
+
+.jr-hint-row {
+  margin-top: 14px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--gk-muted);
+}
+
+.jr-hint-row b {
+  color: var(--gk-text);
+}
+
+/* Mobile Quick Action Pads (bottom corners) */
+.jr-touch-pads {
+  position: absolute;
+  bottom: 16px;
+  left: 14px;
+  right: 14px;
+  display: none;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 12;
+}
+
+.jr-pad-btn {
+  pointer-events: auto;
+  padding: 12px 20px;
+  border-radius: 14px;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  background: rgba(16, 21, 40, 0.72);
+  color: var(--gk-gold-soft);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+}
+
+.jr-pad-btn:active {
+  background: var(--gk-emerald);
+  color: var(--gk-emerald-dark);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .jr-touch-pads {
+    display: flex;
+  }
+}
+
+@media (max-width: 480px) {
+  .jr-pill {
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+  .jr-title {
+    font-size: 24px;
+  }
+}
