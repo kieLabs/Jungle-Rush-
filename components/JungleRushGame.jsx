@@ -8,7 +8,7 @@ export default function JungleRushGame() {
   const stageRef = useRef(null);
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
-  const touchStartY = useRef(null);
+  const touchRef = useRef({ x: 0, y: 0, active: false, triggered: false });
 
   const [gameState, setGameState] = useState('ready');
   const [muted, setMuted] = useState(false);
@@ -42,10 +42,14 @@ export default function JungleRushGame() {
     ro.observe(stage);
 
     const onKeyDown = (e) => {
-      if (['Space', 'ArrowUp', 'KeyW', 'ArrowDown', 'KeyS'].includes(e.code)) {
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) {
         e.preventDefault();
       }
-      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+        engine.moveLeft();
+      } else if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+        engine.moveRight();
+      } else if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
         if (engine.state === 'ready' || engine.state === 'gameover') {
           engine.start();
         } else {
@@ -73,20 +77,35 @@ export default function JungleRushGame() {
     };
   }, []);
 
+  // Zero-delay 4-way swipe handler (triggers mid-swipe without waiting for finger lift)
   const handleTouchStart = (e) => {
     if (gameState !== 'playing') return;
-    touchStartY.current = e.touches[0].clientY;
+    const t = e.touches[0];
+    touchRef.current = { x: t.clientX, y: t.clientY, active: true, triggered: false };
   };
 
-  const handleTouchEnd = (e) => {
-    if (gameState !== 'playing' || touchStartY.current === null) return;
-    const dy = e.changedTouches[0].clientY - touchStartY.current;
-    touchStartY.current = null;
-    if (dy > 32) {
-      engineRef.current?.slide();
-    } else {
-      engineRef.current?.jump();
+  const handleTouchMove = (e) => {
+    const tr = touchRef.current;
+    if (gameState !== 'playing' || !tr.active || tr.triggered) return;
+    const t = e.touches[0];
+    const dx = t.clientX - tr.x;
+    const dy = t.clientY - tr.y;
+    const threshold = 26;
+
+    if (Math.abs(dx) > threshold || Math.abs(dy) > threshold) {
+      tr.triggered = true;
+      if (Math.abs(dx) > Math.abs(dy)) {
+        if (dx > 0) engineRef.current?.moveRight();
+        else engineRef.current?.moveLeft();
+      } else {
+        if (dy < 0) engineRef.current?.jump();
+        else engineRef.current?.slide();
+      }
     }
+  };
+
+  const handleTouchEnd = () => {
+    touchRef.current.active = false;
   };
 
   const handleMute = () => {
@@ -99,13 +118,11 @@ export default function JungleRushGame() {
         ref={canvasRef}
         className="jr-canvas"
         onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        onMouseDown={() => {
-          if (gameState === 'playing') engineRef.current?.jump();
-        }}
       />
 
-      {/* Top Floating HUD */}
+      {/* Minimal Floating HUD */}
       <div className="jr-hud">
         <div className="jr-stats">
           <div className="jr-pill">
@@ -152,49 +169,23 @@ export default function JungleRushGame() {
         {hud.magnet > 0 && <span className="jr-buff magnet">Magnet {hud.magnet}s</span>}
       </div>
 
-      {/* Mobile Bottom Touch Pads */}
-      {gameState === 'playing' && (
-        <div className="jr-touch-pads">
-          <button
-            type="button"
-            className="jr-pad-btn"
-            onTouchStart={(e) => {
-              e.stopPropagation();
-              engineRef.current?.slide();
-            }}
-          >
-            Slide ↓
-          </button>
-          <button
-            type="button"
-            className="jr-pad-btn"
-            onTouchStart={(e) => {
-              e.stopPropagation();
-              engineRef.current?.jump();
-            }}
-          >
-            Jump ↑
-          </button>
-        </div>
-      )}
-
       {/* Start / Pause / Game Over Overlay */}
       {gameState !== 'playing' && (
         <div className="jr-overlay">
           <div className="jr-card">
             <span className="jr-badge">GamerKie Presents</span>
             <h1 className="jr-title">
-              {gameState === 'ready' && 'Jungle Rush'}
+              {gameState === 'ready' && 'Jungle Rush 3D'}
               {gameState === 'paused' && 'Game Paused'}
               {gameState === 'gameover' && 'Run Over'}
             </h1>
             <p className="jr-subtitle">
               {gameState === 'ready' &&
-                'Sprint through ancient emerald ruins, leap over boulders, slide beneath hanging vines, and collect golden relics.'}
+                'Run. Escape. Survive! Switch lanes across ancient temple paths, leap over logs & boulders, and slide beneath stone traps.'}
               {gameState === 'paused' &&
-                'Take a quick breather and jump right back into your jungle streak.'}
+                'Take a quick breather and jump right back into the temple sprint.'}
               {gameState === 'gameover' &&
-                'Great sprint! Beat your best distance on the next run.'}
+                'Great 3D sprint! Beat your best score on the next run.'}
             </p>
 
             {gameState !== 'ready' && (
@@ -229,8 +220,9 @@ export default function JungleRushGame() {
             </button>
 
             <div className="jr-hint-row">
-              <span><b>Space / Tap</b> Jump &amp; Double Jump</span>
-              <span><b>Down / Swipe ↓</b> Slide</span>
+              <span><b>A / D / Swipe ◀▶</b> Switch Lanes</span>
+              <span><b>W / Swipe ▲</b> Jump</span>
+              <span><b>S / Swipe ▼</b> Slide</span>
             </div>
           </div>
         </div>
