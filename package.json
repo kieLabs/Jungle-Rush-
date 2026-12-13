@@ -1,9 +1,11 @@
 {
-  "name": "jungle-rush-gamerkie",
-  "version": "3.0.0",
+  "name": "jungle-rush-gamerkie-3d",
+  "version": "4.0.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "gen:glb": "node scripts/generate-glbs.mjs",
+    "dev": "node scripts/generate-glbs.mjs && next dev",
+    "prebuild": "node scripts/generate-glbs.mjs",
     "build": "next build",
     "start": "next start"
   },
@@ -11,6 +13,6 @@
     "next": "^15.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "three": "^0.170.0"
+    "three": "^0.172.0"
   }
 }
