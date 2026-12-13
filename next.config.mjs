@@ -1,5 +1,6 @@
 /** @type {import('next').NextConfig} */
 const isProd = process.env.NODE_ENV === 'production';
+const repoPath = '/Jungle-Rush-';
 
 const nextConfig = {
   output: 'export',
@@ -7,8 +8,11 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  basePath: isProd ? '/Jungle-Rush-' : '',
-  assetPrefix: isProd ? '/Jungle-Rush-/' : '',
+  basePath: isProd ? repoPath : '',
+  assetPrefix: isProd ? `${repoPath}/` : '',
+  env: {
+    NEXT_PUBLIC_BASE_PATH: isProd ? repoPath : '',
+  },
 };
 
 export default nextConfig;
